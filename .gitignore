@@ -1,0 +1,8 @@
+# 個人の記録を誤ってコミットしないように
+*backup*.json
+my-*.json
+
+# clasp
+.clasp.json
+.clasprc.json
+node_modules/
