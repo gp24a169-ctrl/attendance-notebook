@@ -1,1086 +1,556 @@
-<title>出席ノート</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base target="_top">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
-/* Layout: one narrow column, tab bar switches 今日 / 時間割 / 集計 / 設定. Status marks are round 判子-style stamps. */
 :root {
-  --bg: #f3f5f8;
-  --surface: #ffffff;
-  --surface-2: #e9edf3;
-  --line: #d5dbe5;
-  --fg: #1b2230;
-  --muted: #5d6879;
-  --accent: #2f4fb8;
-  --accent-soft: #e3e9fb;
-  --ok: #1f8a5b;
-  --ok-soft: #dcf2e7;
-  --late: #b7790c;
-  --late-soft: #fbeed2;
-  --ng: #c2362f;
-  --ng-soft: #fadedc;
-  --off: #7b8494;
-  --off-soft: #e7e9ee;
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
-  --font-num: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
-  --radius: 10px;
+  --bg: #f3f5f8; --surface: #fff; --surface-2: #e9edf3; --line: #d5dbe5;
+  --fg: #1b2230; --muted: #5d6879; --accent: #2f4fb8;
+  --ok: #1f8a5b; --late: #b7790c; --ng: #c2362f; --off: #7b8494;
+  --num: "IBM Plex Mono", ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #12161e; --surface: #1a202b; --surface-2: #232b38; --line: #313b4b;
-    --fg: #e6eaf1; --muted: #9aa5b6; --accent: #8ea6f5; --accent-soft: #24305a;
-    --ok: #5cc994; --ok-soft: #173a2a; --late: #e8b34f; --late-soft: #3d2f12;
-    --ng: #f07a72; --ng-soft: #44201e; --off: #98a1b0; --off-soft: #2a303b;
+    --fg: #e6eaf1; --muted: #9aa5b6; --accent: #8ea6f5;
+    --ok: #5cc994; --late: #e8b34f; --ng: #f07a72; --off: #98a1b0;
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"] {
-  --bg: #12161e; --surface: #1a202b; --surface-2: #232b38; --line: #313b4b;
-  --fg: #e6eaf1; --muted: #9aa5b6; --accent: #8ea6f5; --accent-soft: #24305a;
-  --ok: #5cc994; --ok-soft: #173a2a; --late: #e8b34f; --late-soft: #3d2f12;
-  --ng: #f07a72; --ng-soft: #44201e; --off: #98a1b0; --off-soft: #2a303b;
-  color-scheme: dark;
-}
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
-  background: var(--bg); color: var(--fg);
-  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px 64px;
+  margin: 0; padding: 20px 16px 64px; background: var(--bg); color: var(--fg);
+  font: 15px/1.6 "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
 }
-.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 20px; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
-
-header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-header.top h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .02em; }
-header.top .sub { color: var(--muted); font-size: 13px; }
-.sync { font-size: 12px; color: var(--muted); }
-.sync.warn { color: var(--late); }
-
-nav.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; }
-nav.tabs button {
-  flex: 1; border: 0; background: transparent; padding: 8px 6px; border-radius: 9px;
-  font-weight: 500; color: var(--muted);
-}
-nav.tabs button[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
-
-.panel { display: grid; gap: 16px; }
-.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.bar .grow { flex: 1; }
-h2 { margin: 0; font-size: 18px; font-weight: 700; text-wrap: balance; }
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 20px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
 .hint { color: var(--muted); font-size: 13px; margin: 0; }
+h1 { margin: 0; font-size: 26px; }
+h2 { margin: 0; font-size: 18px; }
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grow { flex: 1; }
+.panel { display: grid; gap: 16px; }
+#sync.warn { color: var(--late); }
 
-.btn {
-  border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 8px; font-weight: 500;
-}
+/* 色付きの要素は --c を受け取り、薄い色は自動で作る */
+* { --c-soft: color-mix(in srgb, var(--c, transparent) 16%, var(--surface)); }
+.present { --c: var(--ok); } .late { --c: var(--late); } .absent { --c: var(--ng); } .cancel { --c: var(--off); }
+
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 12px; }
+.tabs button { flex: 1; border: 0; background: none; padding: 8px 6px; border-radius: 9px; font-weight: 500; color: var(--muted); }
+.tabs button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 8px; font-weight: 500; text-decoration: none; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.btn.danger { color: var(--ng); }
-.btn.danger.armed { background: var(--ng); border-color: var(--ng); color: var(--surface); }
 .btn.small { padding: 4px 10px; font-size: 13px; }
-.iconbtn { border: 0; background: transparent; color: var(--muted); padding: 4px 8px; border-radius: 6px; }
-.iconbtn:hover { background: var(--surface-2); color: var(--fg); }
+.btn.armed { background: var(--ng); border-color: var(--ng); color: var(--surface); }
+.icon { border: 0; background: none; color: var(--muted); padding: 4px 8px; border-radius: 6px; }
+.icon:hover { background: var(--surface-2); color: var(--fg); }
+input[type=text], input[type=number], input[type=date], select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+input[type=number] { width: 6em; font-family: var(--num); }
 
-input[type="text"], input[type="number"], input[type="date"], select {
-  border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; min-width: 0;
-}
-input[type="number"] { width: 6em; font-family: var(--font-num); }
+.day { font-size: 20px; font-weight: 700; }
+.wd { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--accent); font-size: 16px; margin-left: 4px; }
 
-/* Day header */
-.daynav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.dayname { font-size: 20px; font-weight: 700; }
-.dayname .wd { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 16px; margin-left: 4px; }
-
-/* Class rows */
 .list { display: grid; gap: 10px; }
-.row {
-  display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
-}
-.row .per { text-align: center; }
-.row .per b { display: block; font-family: var(--font-num); font-size: 20px; line-height: 1.1; }
-.row .per span { font-size: 11px; color: var(--muted); }
-.row .info { min-width: 0; }
-.row .info .name { font-weight: 700; overflow-wrap: anywhere; }
-.row .info .meta { font-size: 12px; color: var(--muted); }
-.stamps { display: flex; gap: 6px; }
-.stamp {
-  width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed var(--line); background: transparent;
-  display: grid; place-items: center; font-weight: 700; font-size: 15px; color: var(--muted);
-  transition: transform .12s ease, background .12s ease;
-}
-.stamp:hover { border-style: solid; }
-.stamp.on { border-style: solid; border-width: 2.5px; transform: rotate(-8deg); }
-.stamp.present.on { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
-.stamp.late.on { color: var(--late); border-color: var(--late); background: var(--late-soft); }
-.stamp.absent.on { color: var(--ng); border-color: var(--ng); background: var(--ng-soft); }
-.stamp.cancel.on { color: var(--off); border-color: var(--off); background: var(--off-soft); }
+.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.per { text-align: center; font-size: 11px; color: var(--muted); }
+.per b { display: block; font: 600 20px/1.1 var(--num); color: var(--fg); }
+.name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.meta { font-size: 12px; color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+.stamps, .mini { display: flex; gap: 6px; }
+.stamp { width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed var(--line); background: none; font-weight: 700; color: var(--muted); transition: transform .12s; }
+.stamp.on, .mini .on, .o { border: 2.5px solid var(--c); color: var(--c); background: var(--c-soft); }
+.stamp.on { transform: rotate(-8deg); }
+.mini button { width: 28px; height: 28px; border-radius: 50%; border: 1px dashed var(--line); background: none; font-size: 12px; font-weight: 700; color: var(--muted); padding: 0; }
 @media (max-width: 560px) {
   .row { grid-template-columns: 44px 1fr; }
   .row .stamps { grid-column: 1 / -1; justify-content: space-between; }
-  .stamp { width: 100%; max-width: 64px; height: 40px; border-radius: 20px; }
+  .stamp { flex: 1; max-width: 64px; height: 40px; border-radius: 20px; }
   .stamp.on { transform: none; }
 }
+.empty { border: 1.5px dashed var(--line); border-radius: 10px; padding: 28px 20px; text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
+.empty b { color: var(--fg); font-size: 16px; }
 
-.empty {
-  border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 28px 20px; text-align: center; color: var(--muted);
-  display: grid; gap: 10px; justify-items: center;
-}
-.empty strong { color: var(--fg); font-size: 16px; }
-
-/* Timetable */
-.tt-wrap { overflow-x: auto; }
-table.tt { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 520px; table-layout: fixed; }
-table.tt th { font-size: 12px; color: var(--muted); font-weight: 500; padding: 2px; }
-table.tt th.p { width: 34px; font-family: var(--font-num); font-size: 14px; }
-table.tt th.today { color: var(--accent); font-weight: 700; }
-table.tt td { padding: 0; height: 64px; }
-.cell {
-  width: 100%; height: 100%; border-radius: 8px; border: 1px dashed var(--line); background: transparent;
-  color: var(--muted); font-size: 18px; padding: 4px;
-}
+.scroll { overflow-x: auto; }
+.tt { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 520px; table-layout: fixed; }
+.tt th { font-size: 12px; color: var(--muted); font-weight: 500; }
+.tt th.p { width: 34px; font: 14px var(--num); }
+.tt th.today { color: var(--accent); font-weight: 700; }
+.tt td { height: 64px; padding: 0; }
+.cell { width: 100%; height: 100%; border-radius: 8px; border: 1px dashed var(--line); background: none; color: var(--muted); font-size: 18px; padding: 4px; }
 .cell:hover { border-color: var(--accent); color: var(--accent); }
-.cell.filled {
-  border: 0; text-align: left; color: var(--fg); font-size: 12px; line-height: 1.3; font-weight: 500;
-  background: var(--c-soft); border-left: 4px solid var(--c); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-}
-.cell.filled .cn { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cell.filled .cs { font-family: var(--font-num); font-size: 11px; color: var(--muted); }
+.cell.filled { border: 0; border-left: 4px solid var(--c); background: var(--c-soft); color: var(--fg); font-size: 12px; line-height: 1.3; font-weight: 500; text-align: left; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.cell small { font: 11px var(--num); color: var(--muted); }
 
-/* Course cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
-  display: grid; gap: 10px; text-align: left; width: 100%;
-}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; text-align: left; width: 100%; }
 .card:hover { border-color: var(--accent); }
-.card .head { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
-.card .head .name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; margin-right: 6px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .slots { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .meter { height: 10px; border-radius: 5px; background: var(--surface-2); display: flex; overflow: hidden; }
-.meter i { display: block; height: 100%; }
-.meter .m-ok { background: var(--ok); }
-.meter .m-late { background: var(--late); }
-.meter .m-ng { background: var(--ng); }
-.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
-.counts div { font-size: 11px; color: var(--muted); }
-.counts b { display: block; font-family: var(--font-num); font-size: 18px; color: var(--fg); font-weight: 600; }
+.meter i { background: var(--c); }
+.counts { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: 11px; color: var(--muted); }
+.counts b { display: block; font: 600 18px var(--num); color: var(--fg); }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; }
-.chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
-.chip.safe { background: var(--ok-soft); color: var(--ok); }
-.chip.warn { background: var(--late-soft); color: var(--late); }
-.chip.over { background: var(--ng-soft); color: var(--ng); }
+.chip { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c); background: var(--c-soft); }
 
-/* Settings */
-.set { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; }
-.set .item { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-.set .item:first-child { border-top: 0; }
-.set .item .lbl { min-width: 0; flex: 1 1 220px; }
-.set .item .lbl b { display: block; font-weight: 500; }
-.set .item .lbl span { font-size: 12px; color: var(--muted); }
-.set .item .ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.set { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; }
+.item { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 0; flex-wrap: wrap; }
+.item + .item { border-top: 1px solid var(--line); }
+.item > div:first-child { flex: 1 1 220px; }
+.item span { display: block; font-size: 12px; color: var(--muted); }
 
-/* Dialogs */
-dialog {
-  border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--fg);
-  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px);
-}
+dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--fg); width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px); }
 dialog::backdrop { background: rgb(10 14 22 / .45); }
-.dlg { display: grid; gap: 14px; padding: 18px; }
-.dlg .dh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.field { display: grid; gap: 4px; }
-.field > span { font-size: 12px; color: var(--muted); font-weight: 500; }
-.field input[type="text"] { width: 100%; }
+dialog > div, dialog > form { display: grid; gap: 14px; padding: 18px; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.field input[type=text] { width: 100%; font-size: 15px; color: var(--fg); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 480px) { .two { grid-template-columns: 1fr; } }
-.slotpick { overflow-x: auto; }
-.slotpick table { border-collapse: separate; border-spacing: 3px; }
-.slotpick th { font-size: 11px; color: var(--muted); font-weight: 500; }
-.slotpick td button {
-  width: 34px; height: 28px; border-radius: 6px; border: 1px solid var(--line); background: transparent; font-size: 11px;
-}
-.slotpick td button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.slotpick td button.taken { color: var(--muted); background: var(--surface-2); }
+.pick { border-spacing: 3px; font-size: 11px; color: var(--muted); }
+.pick button { width: 34px; height: 28px; border-radius: 6px; border: 1px solid var(--line); background: none; font-size: 11px; }
+.pick button.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.pick button:disabled { background: var(--surface-2); cursor: default; }
 .colors { display: flex; gap: 8px; flex-wrap: wrap; }
 .colors button { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; background: var(--c); }
-.colors button[aria-pressed="true"] { border-color: var(--fg); }
+.colors button.on { border-color: var(--fg); }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .actions .left { margin-right: auto; }
-
-.hist { display: grid; gap: 6px; }
-.hrow { display: grid; grid-template-columns: 88px auto 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
-.hrow .d { font-family: var(--font-num); font-size: 13px; }
-.hrow .d small { color: var(--muted); font-family: var(--font-body); }
-.hrow input[type="text"] { width: 100%; padding: 4px 8px; font-size: 13px; }
-.mini { display: flex; gap: 3px; }
-.mini button { width: 28px; height: 28px; border-radius: 50%; border: 1px dashed var(--line); background: transparent; font-size: 12px; font-weight: 700; color: var(--muted); }
-.mini button.on.present { color: var(--ok); border: 2px solid var(--ok); background: var(--ok-soft); }
-.mini button.on.late { color: var(--late); border: 2px solid var(--late); background: var(--late-soft); }
-.mini button.on.absent { color: var(--ng); border: 2px solid var(--ng); background: var(--ng-soft); }
-.mini button.on.cancel { color: var(--off); border: 2px solid var(--off); background: var(--off-soft); }
-@media (max-width: 480px) {
-  .hrow { grid-template-columns: 80px 1fr auto; }
-  .hrow .note { grid-column: 1 / -1; }
-}
+.hrow { display: grid; grid-template-columns: 80px auto 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.hrow input { width: 100%; padding: 4px 8px; font-size: 13px; }
+@media (max-width: 480px) { .hrow { grid-template-columns: 70px 1fr auto; } .hrow input { grid-column: 1 / -1; grid-row: 2; } }
 .addrec { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--surface-2); padding: 10px; border-radius: 8px; }
-
-.toast {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 99px; font-size: 13px; z-index: 50;
-  max-width: calc(100vw - 32px);
-}
-/* Bulk past entry */
-.bulk-list { display: grid; gap: 4px; max-height: 52vh; overflow-y: auto; }
+.blist { display: grid; max-height: 52vh; overflow-y: auto; }
 .bc { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
-.bc .bh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.bc .bh b { overflow-wrap: anywhere; min-width: 0; }
 .sess { display: flex; flex-wrap: wrap; gap: 6px; }
-.sess button {
-  width: 52px; border: 0; background: transparent; padding: 0; display: grid; justify-items: center; gap: 2px;
-}
-.sess button .o {
-  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; border: 2px solid;
-}
-.sess button.present .o { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
-.sess button.late .o { color: var(--late); border-color: var(--late); background: var(--late-soft); }
-.sess button.absent .o { color: var(--ng); border-color: var(--ng); background: var(--ng-soft); }
-.sess button.cancel .o { color: var(--off); border-color: var(--off); background: var(--off-soft); }
-.sess button small { font-size: 10px; color: var(--muted); line-height: 1.2; text-align: center; }
-.sess button small.n { font-family: var(--font-num); }
-@media (prefers-reduced-motion: reduce) { .stamp, .stamp.on { transition: none; transform: none; } }
+.sess button { width: 52px; border: 0; background: none; padding: 0; display: grid; justify-items: center; font-size: 10px; color: var(--muted); }
+.o { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; border-width: 2px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 99px; font-size: 13px; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .stamp { transition: none; } }
 </style>
-
+</head>
+<body>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>出席ノート</h1>
-      <div class="sub" id="termLine">授業ごとの出席・遅刻・欠席を記録</div>
-    </div>
-    <div class="sync" id="sync">読み込み中…</div>
+  <header class="bar">
+    <div class="grow"><h1>出席ノート</h1><div class="hint" id="term"></div></div>
+    <span class="hint" id="sync">読み込み中…</span>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-today" data-tab="today" aria-selected="true">今日</button>
-    <button role="tab" id="tab-tt" data-tab="tt" aria-selected="false">時間割</button>
-    <button role="tab" id="tab-stats" data-tab="stats" aria-selected="false">集計</button>
-    <button role="tab" id="tab-set" data-tab="set" aria-selected="false">設定</button>
+  <nav class="tabs">
+    <button data-act="tab" data-v="today">今日</button>
+    <button data-act="tab" data-v="tt">時間割</button>
+    <button data-act="tab" data-v="stats">集計</button>
+    <button data-act="tab" data-v="set">設定</button>
   </nav>
 
-  <!-- 今日 -->
   <section class="panel" id="p-today">
     <div class="bar">
-      <div class="daynav">
-        <button class="iconbtn" id="prevDay" aria-label="前の日">◀</button>
-        <div class="dayname" id="dayName"></div>
-        <button class="iconbtn" id="nextDay" aria-label="次の日">▶</button>
-      </div>
+      <button class="icon" data-act="day" data-v="-1" aria-label="前の日">◀</button>
+      <div class="day" id="dayName"></div>
+      <button class="icon" data-act="day" data-v="1" aria-label="次の日">▶</button>
       <div class="grow"></div>
-      <input type="date" id="datePick" aria-label="日付を選ぶ">
-      <button class="btn small" id="goToday">今日</button>
+      <input type="date" id="datePick" aria-label="日付">
+      <button class="btn small" data-act="day" data-v="0">今日</button>
     </div>
-    <p class="hint">判子をタップで記録。もう一度タップすると取り消し。<b>出</b>=出席 <b>遅</b>=遅刻 <b>欠</b>=欠席 <b>休</b>=休講（回数に数えない）</p>
+    <p class="hint">判子をタップで記録、もう一度タップで取り消し。<b>出</b>出席 <b>遅</b>遅刻 <b>欠</b>欠席 <b>休</b>休講（回数に数えない）</p>
     <div class="list" id="todayList"></div>
-    <div class="bar" id="extraBar">
-      <select id="extraSel" aria-label="時間割外の授業"></select>
-      <button class="btn small" id="extraAdd">この日に記録する</button>
-    </div>
+    <div class="bar" id="extraBar"><select id="extraSel" aria-label="時間割外の授業"></select><button class="btn small" data-act="extra">この日に記録する</button></div>
   </section>
 
-  <!-- 時間割 -->
-  <section class="panel" id="p-tt" hidden>
-    <div class="bar">
-      <h2 class="grow">時間割</h2>
-      <button class="btn primary" id="addCourse">＋ 授業を登録</button>
-    </div>
+  <section class="panel" id="p-tt">
+    <div class="bar"><h2 class="grow">時間割</h2><button class="btn primary" data-act="new">＋ 授業を登録</button></div>
     <p class="hint">空いているコマをタップすると、その曜日・時限で授業を登録できます。</p>
-    <div class="tt-wrap"><table class="tt" id="tt"></table></div>
+    <div class="scroll"><table class="tt" id="tt"></table></div>
   </section>
 
-  <!-- 集計 -->
-  <section class="panel" id="p-stats" hidden>
-    <div class="bar">
-      <h2 class="grow">授業ごとの集計</h2>
-      <span class="hint" id="ruleLine"></span>
-      <button class="btn small" data-bulk="all">過去の回をまとめて入力</button>
-    </div>
+  <section class="panel" id="p-stats">
+    <div class="bar"><h2 class="grow">授業ごとの集計</h2><span class="hint" id="rule"></span><button class="btn small" data-act="bulk">過去の回をまとめて入力</button></div>
     <div class="cards" id="cards"></div>
   </section>
 
-  <!-- 設定 -->
-  <section class="panel" id="p-set" hidden>
+  <section class="panel" id="p-set">
     <h2>設定</h2>
     <div class="set">
-      <div class="item">
-        <div class="lbl"><b>学期の開始日</b><span>この日以降の記録だけを集計します。次の学期に入ったら、新しい開始日に変えてください。</span></div>
-        <div class="ctl"><input type="date" id="termStart" aria-label="学期の開始日"></div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>過去の回をまとめて入力</b><span>途中から使い始めたとき用。第1回から今までの出欠を、全授業まとめて登録します。</span></div>
-        <div class="ctl"><button class="btn primary small" data-bulk="all">まとめて入力</button></div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>授業の全体回数（一括設定）</b><span>登録済みの全授業の回数をまとめて変更します。新しく登録する授業の初期値にもなります。</span></div>
-        <div class="ctl"><input type="number" id="bulkTotal" min="1" max="60" value="15"> 回 <button class="btn primary small" id="bulkApply">全授業に適用</button></div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>必要な出席率</b><span>これを下回ると単位が危ない、という目安。欠席できる残り回数の計算に使います。</span></div>
-        <div class="ctl"><input type="number" id="reqRate" min="0" max="100" step="1"> %</div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>遅刻の換算</b><span>遅刻◯回で欠席1回として数えます。0 なら換算しません。</span></div>
-        <div class="ctl">遅刻 <input type="number" id="lateRule" min="0" max="10"> 回で欠席1回</div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>時限の数</b><span>時間割に表示する時限。</span></div>
-        <div class="ctl"><input type="number" id="periods" min="1" max="8"> 限まで</div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>土曜日</b><span>時間割に土曜を表示します。</span></div>
-        <div class="ctl"><label><input type="checkbox" id="showSat"> 表示する</label></div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>データのスプレッドシート</b><span>記録はあなたの Google ドライブの「出席ノート データ」に保存されています。中身を直接見たり、コピーを取ったりできます。</span></div>
-        <div class="ctl"><a class="btn small" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>スプレッドシートを開く</a></div>
-      </div>
-      <div class="item">
-        <div class="lbl"><b>バックアップから読み込む</b><span>書き出した JSON ファイルを読み込みます。今あるデータは全部置き換わります。</span></div>
-        <div class="ctl"><input type="file" id="importFile" accept=".json,application/json" aria-label="読み込むファイル"><button class="btn danger small" id="importBtn" disabled>読み込む</button></div>
-      </div>
+      <div class="item"><div>学期の開始日<span>この日以降の記録だけを集計します。学期が変わったら更新してください。</span></div><input type="date" data-set="termStart"></div>
+      <div class="item"><div>授業の全体回数（一括設定）<span>全授業の回数をまとめて変えます。新しく登録する授業の初期値にもなります。</span></div><div class="bar"><input type="number" id="bulkTotal" min="1" max="60"> 回 <button class="btn primary small" data-act="bulkTotal">全授業に適用</button></div></div>
+      <div class="item"><div>必要な出席率<span>欠席できる残り回数の計算に使います。</span></div><div><input type="number" data-set="reqRate" min="0" max="100"> %</div></div>
+      <div class="item"><div>遅刻の換算<span>遅刻◯回で欠席1回として数えます。0 なら換算しません。</span></div><div>遅刻 <input type="number" data-set="lateRule" min="0" max="10"> 回で欠席1回</div></div>
+      <div class="item"><div>時限の数</div><div><input type="number" data-set="periods" min="1" max="8"> 限まで</div></div>
+      <div class="item"><div>土曜日を時間割に表示</div><input type="checkbox" data-set="showSat"></div>
+      <div class="item"><div>データ<span>記録は自分の Google ドライブの「出席ノート データ」に保存されています。</span></div><a class="btn small" id="sheetLink" target="_blank" hidden>スプレッドシートを開く</a></div>
     </div>
   </section>
 </div>
 
-<!-- 授業の登録・編集 -->
-<dialog id="courseDlg">
-  <form class="dlg" id="courseForm" method="dialog">
-    <div class="dh"><h2 id="courseDlgTitle">授業を登録</h2><button type="button" class="iconbtn" data-close aria-label="閉じる">✕</button></div>
-    <label class="field"><span>授業名</span><input type="text" id="cName" required placeholder="例：線形代数Ⅰ" autocomplete="off"></label>
-    <div class="two">
-      <label class="field"><span>教室（任意）</span><input type="text" id="cRoom" placeholder="例：3号館 201" autocomplete="off"></label>
-      <label class="field"><span>先生（任意）</span><input type="text" id="cTeacher" autocomplete="off"></label>
-    </div>
-    <div class="field"><span>曜日・時限（複数選べます）</span><div class="slotpick" id="slotPick"></div></div>
-    <div class="two">
-      <label class="field"><span>全体の回数</span><span style="color:inherit"><input type="number" id="cTotal" min="1" max="60"> 回</span></label>
-      <div class="field"><span>色</span><div class="colors" id="colorPick"></div></div>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn danger left" id="cDelete" hidden>削除</button>
-      <button type="button" class="btn" data-close>キャンセル</button>
-      <button type="submit" class="btn primary" id="cSave">保存</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- 授業の詳細・履歴 -->
-<dialog id="detailDlg">
-  <div class="dlg">
-    <div class="dh"><h2 id="dTitle"></h2><button type="button" class="iconbtn" data-close aria-label="閉じる">✕</button></div>
-    <div id="dStats"></div>
-    <div class="addrec">
-      <input type="date" id="dDate" aria-label="記録する日">
-      <div class="mini" id="dAddStamps"></div>
-      <span class="hint">過去の日を後から記録</span>
-    </div>
-    <div>
-      <div class="bar"><b class="grow">履歴</b><span class="hint" id="dCount"></span></div>
-      <div class="hist" id="dHist"></div>
-    </div>
-    <div class="actions"><button type="button" class="btn" id="dBulk">過去の回をまとめて入力</button><button type="button" class="btn" id="dEdit">授業を編集</button></div>
+<dialog id="courseDlg"><form>
+  <div class="bar"><h2 class="grow" id="cTitle"></h2><button type="button" class="icon" data-act="close">✕</button></div>
+  <label class="field">授業名<input type="text" id="cName" required placeholder="例：線形代数Ⅰ" autocomplete="off"></label>
+  <div class="two">
+    <label class="field">教室（任意）<input type="text" id="cRoom" autocomplete="off"></label>
+    <label class="field">先生（任意）<input type="text" id="cTeacher" autocomplete="off"></label>
   </div>
-</dialog>
-
-<!-- 過去の回をまとめて入力 -->
-<dialog id="bulkDlg">
-  <div class="dlg">
-    <div class="dh"><h2>過去の回をまとめて入力</h2><button type="button" class="iconbtn" data-close aria-label="閉じる">✕</button></div>
-    <p class="hint">学期の開始日から、時間割の曜日に合わせて日付を並べます。最初は全部「出」になっているので、遅刻・欠席・休講（祝日も）だった回だけタップして直してください。</p>
-    <div class="two">
-      <label class="field"><span>学期の開始日</span><input type="date" id="bStart"></label>
-      <label class="field"><span>いつの分まで</span><input type="date" id="bUntil"></label>
-    </div>
-    <div class="bar"><span class="hint grow">丸をタップすると 出→遅→欠→休 の順に切り替わります。</span><button type="button" class="btn small" id="bAllPresent">全部「出」に戻す</button></div>
-    <div class="bulk-list" id="bList"></div>
-    <div class="actions">
-      <button type="button" class="btn" data-close>キャンセル</button>
-      <button type="button" class="btn primary" id="bSave">まとめて保存</button>
-    </div>
+  <div class="field">曜日・時限（複数選べます）<div class="scroll"><table class="pick" id="slotPick"></table></div></div>
+  <div class="two">
+    <label class="field">全体の回数<span><input type="number" id="cTotal" min="1" max="60"> 回</span></label>
+    <div class="field">色<div class="colors" id="colorPick"></div></div>
   </div>
-</dialog>
+  <div class="actions">
+    <button type="button" class="btn left" id="cDelete" data-act="delCourse">削除</button>
+    <button type="button" class="btn" data-act="close">キャンセル</button>
+    <button class="btn primary">保存</button>
+  </div>
+</form></dialog>
+
+<dialog id="detailDlg"><div>
+  <div class="bar"><h2 class="grow" id="dTitle"></h2><button class="icon" data-act="close">✕</button></div>
+  <div id="dStats"></div>
+  <div class="addrec"><input type="date" id="dDate" aria-label="記録する日"><div class="mini" id="dAdd"></div><span class="hint">過去の日を後から記録</span></div>
+  <div><b>履歴</b> <span class="hint" id="dCount"></span><div id="dHist"></div></div>
+  <div class="actions"><button class="btn" data-act="bulk1">過去の回をまとめて入力</button><button class="btn" data-act="edit">授業を編集</button></div>
+</div></dialog>
+
+<dialog id="bulkDlg"><div>
+  <div class="bar"><h2 class="grow">過去の回をまとめて入力</h2><button class="icon" data-act="close">✕</button></div>
+  <p class="hint">学期の開始日から、時間割の曜日に合わせて日付を並べます。最初は全部「出」です。遅刻・欠席・休講（祝日も）だった回だけタップして直してください（出→遅→欠→休）。</p>
+  <div class="two">
+    <label class="field">学期の開始日<input type="date" id="bStart"></label>
+    <label class="field">いつの分まで<input type="date" id="bUntil"></label>
+  </div>
+  <div class="blist" id="bList"></div>
+  <div class="actions"><button class="btn" data-act="close">キャンセル</button><button class="btn primary" data-act="bulkSave">まとめて保存</button></div>
+</div></dialog>
 
 <div class="toast" id="toast" hidden></div>
 
 <script>
-(() => {
-  const WD = ["日","月","火","水","木","金","土"];
-  const ST = {
-    present: { k: "出", label: "出席" },
-    late:    { k: "遅", label: "遅刻" },
-    absent:  { k: "欠", label: "欠席" },
-    cancel:  { k: "休", label: "休講" },
-  };
-  const COLORS = [
-    ["#2f4fb8", "#e3e9fb"], ["#1f8a5b", "#dcf2e7"], ["#b7790c", "#fbeed2"], ["#c2362f", "#fadedc"],
-    ["#7a3fb5", "#eee3fa"], ["#0f7f8f", "#d9f1f4"], ["#b33f7e", "#f8e0ec"], ["#5d6879", "#e7e9ee"],
-  ];
-  const DARK_SOFT = ["#24305a","#173a2a","#3d2f12","#44201e","#33204a","#123a40","#43203a","#2a303b"];
-  const DARK_C = ["#8ea6f5","#5cc994","#e8b34f","#f07a72","#c39af0","#5fc7d4","#ec8fc0","#98a1b0"];
-  const DEFAULTS = { defaultTotal: 15, reqRate: 67, lateRule: 3, periods: 6, showSat: false, termStart: "" };
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const ST = { present: ["出", "出席"], late: ["遅", "遅刻"], absent: ["欠", "欠席"], cancel: ["休", "休講"] };
+const KEYS = Object.keys(ST);
+const COLORS = ["#2f4fb8", "#1f8a5b", "#b7790c", "#c2362f", "#7a3fb5", "#0f7f8f", "#b33f7e", "#5d6879"];
+const DEF = { defaultTotal: 15, reqRate: 67, lateRule: 3, periods: 6, showSat: false, termStart: "" };
 
-  const S = { courses: [], records: [], settings: { ...DEFAULTS }, date: todayStr(), tab: "today", db: null, loaded: { c: false, r: false } };
-  const $ = (id) => document.getElementById(id);
+let S = { courses: [], records: [], settings: { ...DEF } };
+let tab = "today", date = ymd(), loaded = false;
+let edit = null, detailId = null, bulk = null, extra = { date: "", ids: [] };
+const $ = (id) => document.getElementById(id);
 
-  function todayStr(d = new Date()) {
-    const z = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-  }
-  function parseDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
-  function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return todayStr(d); }
-  function isDark() {
-    const t = document.documentElement.getAttribute("data-theme");
-    if (t) return t === "dark";
-    return matchMedia("(prefers-color-scheme: dark)").matches;
-  }
-  function colorVars(i) {
-    i = (i ?? 0) % COLORS.length;
-    return isDark() ? `--c:${DARK_C[i]};--c-soft:${DARK_SOFT[i]}` : `--c:${COLORS[i][0]};--c-soft:${COLORS[i][1]}`;
-  }
-  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-  function slotText(c) {
-    return (c.slots || []).slice().sort((a, b) => a.d - b.d || a.p - b.p).map((s) => `${WD[s.d]}${s.p}`).join("・") || "曜日未設定";
-  }
-  let toastT;
-  function toast(msg) {
-    const t = $("toast"); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600);
-  }
-  function fail(e) {
-    console.error(e);
-    toast("保存できませんでした。通信状態を確認して、ページを開き直してください。");
-  }
+/* ---------- 便利関数 ---------- */
+function ymd(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const parse = (s) => new Date(s.replace(/-/g, "/"));
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const md = (s) => { const d = parse(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const color = (c) => `--c:${COLORS[(c.color || 0) % COLORS.length]}`;
+const course = (id) => S.courses.find((c) => c.id === id);
+const rec = (cid, d) => S.records.find((r) => r.courseId === cid && r.date === d);
+const slotText = (c) => c.slots.slice().sort((a, b) => a.d - b.d || a.p - b.p).map((s) => WD[s.d] + s.p).join("・") || "曜日未設定";
+const days = () => (S.settings.showSat ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]);
+const periods = () => Math.min(8, Math.max(1, +S.settings.periods || 6));
+const newId = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
 
-  /* ---------- stats ---------- */
-  function statsFor(c) {
-    const ts = S.settings.termStart;
-    const recs = S.records.filter((r) => r.courseId === c.id && (!ts || r.date >= ts));
-    const n ={ present: 0, late: 0, absent: 0, cancel: 0 };
-    recs.forEach((r) => { if (n[r.status] != null) n[r.status]++; });
-    const total = Math.max(1, Number(c.total) || S.settings.defaultTotal);
-    const held = n.present + n.late + n.absent;
-    const lr = Number(S.settings.lateRule) || 0;
-    const lateAbs = lr > 0 ? Math.floor(n.late / lr) : 0;
-    const effAbs = n.absent + lateAbs;
-    const need = Math.ceil(total * (Number(S.settings.reqRate) || 0) / 100);
-    const maxAbs = total - need;
-    const leftAbs = maxAbs - effAbs;
-    return { n, total, held, lateAbs, effAbs, maxAbs, leftAbs, remaining: Math.max(0, total - held), recs };
-  }
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600);
+}
+// 削除ボタンは2回押しで実行する
+function armed(btn, label) {
+  if (btn.classList.contains("armed")) return true;
+  btn.classList.add("armed"); btn.textContent = label;
+  return false;
+}
 
-  /* ---------- render: today ---------- */
-  function recFor(cid, date) { return S.records.find((r) => r.courseId === cid && r.date === date); }
+/* 学期の開始日から until までの、その授業の曜日の日付 */
+function sessions(c, from, until) {
+  const wds = new Set(c.slots.map((s) => s.d)), out = [];
+  if (!wds.size || !from || !until) return out;
+  for (let d = from; d <= until && out.length < 60; d = addDays(d, 1)) if (wds.has(parse(d).getDay())) out.push(d);
+  return out;
+}
+function weekNo(d) {
+  const ts = S.settings.termStart;
+  if (!ts || d < ts) return 0;
+  const a = parse(ts); a.setDate(a.getDate() - ((a.getDay() + 6) % 7));
+  return Math.floor((parse(d) - a) / 864e5 / 7) + 1;
+}
+function stats(c) {
+  const ts = S.settings.termStart;
+  const recs = S.records.filter((r) => r.courseId === c.id && (!ts || r.date >= ts));
+  const n = { present: 0, late: 0, absent: 0, cancel: 0 };
+  recs.forEach((r) => n[r.status]++);
+  const total = c.total || S.settings.defaultTotal;
+  const held = n.present + n.late + n.absent;
+  const lateAbs = +S.settings.lateRule ? Math.floor(n.late / S.settings.lateRule) : 0;
+  const left = total - Math.ceil(total * S.settings.reqRate / 100) - n.absent - lateAbs;
+  return { n, total, held, lateAbs, left, recs };
+}
 
-  function renderToday() {
-    const d = parseDate(S.date);
-    const wd = d.getDay();
-    const isToday = S.date === todayStr();
-    const wk = weekNo(S.date);
-    $("dayName").innerHTML = `<span class="num">${d.getMonth() + 1}/${d.getDate()}</span><span class="wd">${WD[wd]}</span>${isToday ? ' <span class="hint">今日</span>' : ""}${wk ? ` <span class="hint">第${wk}週</span>` : ""}`;
-    $("datePick").value = S.date;
+/* ---------- 保存（変更は0.5秒まとめてスプレッドシートへ） ---------- */
+let saving = false, dirty = false;
+function commit() {
+  render();
+  $("sync").textContent = "保存中…";
+  clearTimeout(commit.t); commit.t = setTimeout(flush, 500);
+}
+function flush() {
+  if (saving) { dirty = true; return; }
+  saving = true; dirty = false;
+  google.script.run
+    .withSuccessHandler(() => { saving = false; dirty ? flush() : setSync("保存済み"); })
+    .withFailureHandler(() => { saving = false; setSync("保存できませんでした", true); toast("保存できませんでした。通信状態を確認してください。"); })
+    .save(S);
+}
+function setSync(text, warn) { $("sync").textContent = text; $("sync").classList.toggle("warn", !!warn); }
 
-    const rows = [];
-    S.courses.forEach((c) => (c.slots || []).forEach((s) => { if (s.d === wd) rows.push({ c, p: s.p }); }));
-    const extraIds = new Set(rows.map((r) => r.c.id));
-    S.records.filter((r) => r.date === S.date && !extraIds.has(r.courseId)).forEach((r) => {
-      const c = S.courses.find((x) => x.id === r.courseId);
-      if (c) { rows.push({ c, p: null }); extraIds.add(c.id); }
-    });
-    (S.extraToday || []).forEach((cid) => {
-      if (S.extraTodayDate !== S.date || extraIds.has(cid)) return;
-      const c = S.courses.find((x) => x.id === cid);
-      if (c) { rows.push({ c, p: null }); extraIds.add(cid); }
-    });
-    rows.sort((a, b) => (a.p ?? 99) - (b.p ?? 99));
-
-    const list = $("todayList");
-    if (!S.courses.length) {
-      list.innerHTML = S.loaded.c
-        ? `<div class="empty"><strong>まだ授業が登録されていません</strong><span>時間割に授業を登録すると、曜日ごとにここへ並びます。</span><button class="btn primary" data-goto="tt">時間割で登録する</button></div>`
-        : `<div class="empty"><span>授業を読み込んでいます…</span></div>`;
-    } else if (!rows.length) {
-      list.innerHTML = `<div class="empty"><strong>${WD[wd]}曜日の授業はありません</strong><span>時間割外で出た授業は下から記録できます。</span></div>`;
-    } else {
-      list.innerHTML = rows.map(({ c, p }) => {
-        const r = recFor(c.id, S.date);
-        const st = statsFor(c);
-        const when = r && r.at && todayStr(new Date(r.at)) === S.date
-          ? ` · <span class="num">${new Date(r.at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}</span> 記録` : "";
-        return `<div class="row" style="${colorVars(c.color)}">
-          <div class="per">${p ? `<b>${p}</b><span>限</span>` : `<b>—</b><span>時間割外</span>`}</div>
-          <div class="info">
-            <div class="name"><span class="dot"></span>${esc(c.name)}</div>
-            <div class="meta">${(() => { const k = pastDates(c, S.settings.termStart, S.date).length; return k ? `第${k}回 · ` : ""; })()}${c.room ? esc(c.room) + " · " : ""}記録 <span class="num">${st.held}/${st.total}</span>${when}</div>
-          </div>
-          <div class="stamps">${Object.entries(ST).map(([k, v]) =>
-            `<button class="stamp ${k} ${r && r.status === k ? "on" : ""}" data-rec="${c.id}" data-st="${k}" aria-pressed="${r && r.status === k}" aria-label="${esc(c.name)}を${v.label}にする">${v.k}</button>`).join("")}</div>
-        </div>`;
-      }).join("");
-    }
-
-    const others = S.courses.filter((c) => !extraIds.has(c.id));
-    $("extraBar").hidden = !others.length;
-    $("extraSel").innerHTML = `<option value="">時間割外の授業を選ぶ…</option>` + others.map((c) => `<option value="${c.id}">${esc(c.name)}（${slotText(c)}）</option>`).join("");
-  }
-
-  async function setRecord(cid, date, status) {
-    if (!S.db) return toast("保存先に接続できていません。");
-    const id = `${cid}_${date}`;
-    const cur = recFor(cid, date);
-    try {
-      if (cur && cur.status === status) {
-        await S.db.collection("records").doc(id).delete();
-        toast("取り消しました");
-      } else {
-        await S.db.collection("records").doc(id).set({
-          courseId: cid, date, status,
-          at: cur && cur.at && !status ? cur.at : new Date().toISOString(),
-          note: cur?.note || "",
-        });
-        const c = S.courses.find((x) => x.id === cid);
-        toast(`${c ? c.name : ""}：${ST[status].label}で記録しました`);
-      }
-    } catch (e) { fail(e); }
-  }
-
-  /* ---------- render: timetable ---------- */
-  function days() { return S.settings.showSat ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]; }
-  function renderTT() {
-    const P = Math.max(1, Math.min(8, Number(S.settings.periods) || 6));
-    const wdNow = new Date().getDay();
-    let h = `<thead><tr><th class="p"></th>${days().map((d) => `<th class="${d === wdNow ? "today" : ""}">${WD[d]}</th>`).join("")}</tr></thead><tbody>`;
-    for (let p = 1; p <= P; p++) {
-      h += `<tr><th class="p">${p}</th>`;
-      for (const d of days()) {
-        const c = S.courses.find((x) => (x.slots || []).some((s) => s.d === d && s.p === p));
-        if (c) {
-          const st = statsFor(c);
-          h += `<td><button class="cell filled" style="${colorVars(c.color)}" data-detail="${c.id}"><span class="cn">${esc(c.name)}</span><span class="cs">${st.n.present + st.n.late}/${st.total}</span></button></td>`;
-        } else {
-          h += `<td><button class="cell" data-new="${d}-${p}" aria-label="${WD[d]}曜${p}限に授業を登録">＋</button></td>`;
-        }
-      }
-      h += `</tr>`;
-    }
-    $("tt").innerHTML = h + "</tbody>";
-  }
-
-  /* ---------- render: stats ---------- */
-  function statCardInner(c, st) {
-    const pct = (v) => (v / st.total * 100).toFixed(2) + "%";
-    let chip;
-    if (st.leftAbs < 0) chip = `<span class="chip over">欠席超過 ${-st.leftAbs}回</span>`;
-    else if (st.leftAbs <= 1) chip = `<span class="chip warn">あと${st.leftAbs}回まで休める</span>`;
-    else chip = `<span class="chip safe">あと${st.leftAbs}回まで休める</span>`;
-    return `<div class="meter" role="img" aria-label="出席${st.n.present}回、遅刻${st.n.late}回、欠席${st.n.absent}回、全${st.total}回">
-        <i class="m-ok" style="width:${pct(st.n.present)}"></i><i class="m-late" style="width:${pct(st.n.late)}"></i><i class="m-ng" style="width:${pct(st.n.absent)}"></i></div>
-      <div class="counts">
-        <div><b>${st.n.present}</b>出席</div><div><b>${st.n.late}</b>遅刻</div><div><b>${st.n.absent}</b>欠席</div><div><b>${st.remaining}</b>残り</div>
-      </div>
-      <div class="foot"><span class="num">${st.held} / ${st.total} 回${st.n.cancel ? `<span class="hint">（休講${st.n.cancel}）</span>` : ""}</span>${chip}</div>
-      ${st.lateAbs ? `<div class="hint">遅刻${st.n.late}回 → 欠席${st.lateAbs}回として計算</div>` : ""}`;
-  }
-  function renderStats() {
-    const s = S.settings;
-    $("ruleLine").textContent = `出席率${s.reqRate}%以上が目安${Number(s.lateRule) > 0 ? ` · 遅刻${s.lateRule}回で欠席1回` : ""}`;
-    if (!S.courses.length) {
-      $("cards").innerHTML = `<div class="empty" style="grid-column:1/-1"><strong>集計する授業がありません</strong><span>時間割で授業を登録すると、出席数と残りの欠席可能回数がここに出ます。</span><button class="btn primary" data-goto="tt">時間割で登録する</button></div>`;
-      return;
-    }
-    const sorted = S.courses.slice().sort((a, b) => statsFor(a).leftAbs - statsFor(b).leftAbs);
-    $("cards").innerHTML = sorted.map((c) => {
-      const st = statsFor(c);
-      return `<button class="card" style="${colorVars(c.color)}" data-detail="${c.id}">
-        <div class="head"><span class="name"><span class="dot"></span>${esc(c.name)}</span><span class="slots">${slotText(c)}</span></div>
-        ${statCardInner(c, st)}
-      </button>`;
-    }).join("");
-  }
-
-  /* ---------- settings ---------- */
-  function renderSettings() {
-    const s = S.settings;
-    if (document.activeElement?.id !== "bulkTotal") $("bulkTotal").value = s.defaultTotal;
-    if (document.activeElement?.id !== "reqRate") $("reqRate").value = s.reqRate;
-    if (document.activeElement?.id !== "lateRule") $("lateRule").value = s.lateRule;
-    if (document.activeElement?.id !== "periods") $("periods").value = s.periods;
-    $("showSat").checked = !!s.showSat;
-    if (document.activeElement?.id !== "termStart") $("termStart").value = s.termStart || "";
-    renderTermLine();
-  }
-  function weekNo(date) {
-    const ts = S.settings.termStart;
-    if (!ts || date < ts) return null;
-    const a = parseDate(ts), b = parseDate(date);
-    a.setDate(a.getDate() - ((a.getDay() + 6) % 7)); // その週の月曜
-    return Math.floor((b - a) / 86400000 / 7) + 1;
-  }
-  function renderTermLine() {
-    const ts = S.settings.termStart;
-    if (!ts) { $("termLine").textContent = "授業ごとの出席・遅刻・欠席を記録"; return; }
-    const d = parseDate(ts), w = weekNo(todayStr());
-    $("termLine").textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 開始` + (w ? ` · 今は第${w}週` : " · まだ始まっていません");
-  }
-  let setChain = Promise.resolve();
-  function saveSettings(patch) {
-    S.settings = { ...S.settings, ...patch };
-    renderAll();
-    if (!S.db) return;
-    const body = { ...S.settings };
-    setChain = setChain.then(() => S.db.doc("settings/main").set(body)).catch(fail);
-  }
-  function numIn(id, min, max, key) {
-    $(id).addEventListener("change", () => {
-      let v = Math.round(Number($(id).value));
-      if (!Number.isFinite(v)) v = DEFAULTS[key];
-      v = Math.max(min, Math.min(max, v));
-      $(id).value = v;
-      saveSettings({ [key]: v });
-    });
-  }
-  numIn("reqRate", 0, 100, "reqRate");
-  numIn("lateRule", 0, 10, "lateRule");
-  numIn("periods", 1, 8, "periods");
-  $("showSat").addEventListener("change", () => saveSettings({ showSat: $("showSat").checked }));
-  $("termStart").addEventListener("change", () => { saveSettings({ termStart: $("termStart").value || "" }); toast("学期の開始日を保存しました"); });
-  $("bulkApply").addEventListener("click", async () => {
-    let v = Math.round(Number($("bulkTotal").value));
-    if (!Number.isFinite(v) || v < 1) return toast("1以上の回数を入れてください");
-    v = Math.min(60, v);
-    saveSettings({ defaultTotal: v });
-    if (!S.db) return;
-    try {
-      for (const c of S.courses) {
-        if (c.total !== v) await S.db.collection("courses").doc(c.id).update({ total: v });
-      }
-      toast(`全${S.courses.length}授業の回数を${v}回にしました`);
-    } catch (e) { fail(e); }
-  });
-
-  /* ---------- course dialog ---------- */
-  let edit = null; // {id?, slots:Set, color}
-  function openCourse(c, presetSlot) {
-    edit = {
-      id: c?.id || null,
-      slots: new Set((c?.slots || []).map((s) => `${s.d}-${s.p}`)),
-      color: c?.color ?? (S.courses.length % COLORS.length),
-    };
-    if (presetSlot) edit.slots.add(presetSlot);
-    $("courseDlgTitle").textContent = c ? "授業を編集" : "授業を登録";
-    $("cName").value = c?.name || "";
-    $("cRoom").value = c?.room || "";
-    $("cTeacher").value = c?.teacher || "";
-    $("cTotal").value = c?.total || S.settings.defaultTotal;
-    $("cDelete").hidden = !c;
-    $("cDelete").classList.remove("armed");
-    $("cDelete").textContent = "削除";
-    renderSlotPick(); renderColorPick();
-    $("courseDlg").showModal();
-    setTimeout(() => $("cName").focus(), 30);
-  }
-  function renderSlotPick() {
-    const P = Math.max(1, Math.min(8, Number(S.settings.periods) || 6));
-    const ds = days();
-    edit.slots.forEach((k) => { const d = Number(k.split("-")[0]); if (!ds.includes(d)) ds.push(d); });
-    ds.sort();
-    let h = `<table><thead><tr><th></th>${ds.map((d) => `<th>${WD[d]}</th>`).join("")}</tr></thead><tbody>`;
-    for (let p = 1; p <= P; p++) {
-      h += `<tr><th>${p}</th>` + ds.map((d) => {
-        const k = `${d}-${p}`;
-        const other = S.courses.find((x) => x.id !== edit.id && (x.slots || []).some((s) => s.d === d && s.p === p));
-        return `<td><button type="button" data-slot="${k}" aria-pressed="${edit.slots.has(k)}" class="${other ? "taken" : ""}" title="${other ? esc(other.name) : ""}" aria-label="${WD[d]}曜${p}限">${other && !edit.slots.has(k) ? "済" : ""}</button></td>`;
-      }).join("") + `</tr>`;
-    }
-    $("slotPick").innerHTML = h + "</tbody></table>";
-  }
-  function renderColorPick() {
-    $("colorPick").innerHTML = COLORS.map((_, i) => `<button type="button" data-color="${i}" style="${colorVars(i)}" aria-pressed="${edit.color === i}" aria-label="色${i + 1}"></button>`).join("");
-  }
-  $("slotPick").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-slot]"); if (!b) return;
-    const k = b.dataset.slot;
-    edit.slots.has(k) ? edit.slots.delete(k) : edit.slots.add(k);
-    renderSlotPick();
-  });
-  $("colorPick").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-color]"); if (!b) return;
-    edit.color = Number(b.dataset.color); renderColorPick();
-  });
-  $("courseForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = $("cName").value.trim();
-    if (!name) return $("cName").focus();
-    const total = Math.max(1, Math.min(60, Math.round(Number($("cTotal").value)) || S.settings.defaultTotal));
-    const slots = [...edit.slots].map((k) => { const [d, p] = k.split("-").map(Number); return { d, p }; });
-    const body = { name, room: $("cRoom").value.trim(), teacher: $("cTeacher").value.trim(), total, slots, color: edit.color };
-    if (!S.db) return toast("保存先に接続できていません。");
-    try {
-      if (edit.id) {
-        await S.db.collection("courses").doc(edit.id).update(body);
-        toast("授業を更新しました");
-      } else {
-        body.createdAt = new Date().toISOString();
-        await S.db.collection("courses").add(body);
-        toast(`「${name}」を登録しました`);
-      }
-      $("courseDlg").close();
-    } catch (err) { fail(err); }
-  });
-  $("cDelete").addEventListener("click", async () => {
-    const b = $("cDelete");
-    if (!b.classList.contains("armed")) {
-      b.classList.add("armed"); b.textContent = "記録ごと削除する";
-      return;
-    }
-    const id = edit.id;
-    try {
-      const recs = S.records.filter((r) => r.courseId === id);
-      for (const r of recs) await S.db.collection("records").doc(r.id).delete();
-      await S.db.collection("courses").doc(id).delete();
-      $("courseDlg").close(); $("detailDlg").open && $("detailDlg").close();
-      toast("授業を削除しました");
-    } catch (e) { fail(e); }
-  });
-
-  /* ---------- detail dialog ---------- */
-  let detailId = null;
-  function openDetail(id) {
-    detailId = id;
-    $("dDate").value = todayStr();
-    renderDetail();
-    $("detailDlg").showModal();
-  }
-  function renderDetail() {
-    if (!detailId || !$("detailDlg").open && !detailId) return;
-    const c = S.courses.find((x) => x.id === detailId);
-    if (!c) { if ($("detailDlg").open) $("detailDlg").close(); return; }
-    const st = statsFor(c);
-    $("detailDlg").setAttribute("style", colorVars(c.color));
-    $("dTitle").innerHTML = `<span class="dot"></span>${esc(c.name)}`;
-    $("dStats").innerHTML = `<div class="hint" style="margin-bottom:8px">${slotText(c)}${c.room ? " · " + esc(c.room) : ""}${c.teacher ? " · " + esc(c.teacher) : ""}</div>` + statCardInner(c, st);
-    const dd = $("dDate").value || todayStr();
-    const cur = recFor(c.id, dd);
-    $("dAddStamps").innerHTML = Object.entries(ST).map(([k, v]) => `<button type="button" class="${k} ${cur && cur.status === k ? "on" : ""}" data-addst="${k}" aria-label="${v.label}">${v.k}</button>`).join("");
-    const recs = st.recs.slice().sort((a, b) => b.date.localeCompare(a.date));
-    $("dCount").textContent = `${recs.length}件`;
-    $("dHist").innerHTML = recs.length ? recs.map((r) => {
-      const d = parseDate(r.date);
-      return `<div class="hrow">
-        <span class="d">${d.getMonth() + 1}/${String(d.getDate()).padStart(2, "0")} <small>${WD[d.getDay()]}</small></span>
-        <span class="mini">${Object.entries(ST).map(([k, v]) => `<button type="button" class="${k} ${r.status === k ? "on" : ""}" data-hst="${k}" data-hid="${r.id}" aria-label="${v.label}">${v.k}</button>`).join("")}</span>
-        <span class="note"><input type="text" data-note="${r.id}" value="${esc(r.note || "")}" placeholder="メモ（例：10分遅刻）" aria-label="メモ" id="note-${r.id}"></span>
-        <button type="button" class="iconbtn" data-hdel="${r.id}" aria-label="この記録を削除">✕</button>
-      </div>`;
-    }).join("") : `<p class="hint">まだ記録がありません。</p>`;
-  }
-  $("dDate").addEventListener("change", renderDetail);
-  $("dAddStamps").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-addst]"); if (!b || !detailId) return;
-    setRecord(detailId, $("dDate").value || todayStr(), b.dataset.addst);
-  });
-  $("dHist").addEventListener("click", async (e) => {
-    const s = e.target.closest("[data-hst]");
-    if (s) {
-      const r = S.records.find((x) => x.id === s.dataset.hid);
-      if (r && r.status !== s.dataset.hst) {
-        try { await S.db.collection("records").doc(r.id).update({ status: s.dataset.hst }); } catch (err) { fail(err); }
-      }
-      return;
-    }
-    const del = e.target.closest("[data-hdel]");
-    if (del) {
-      if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = "削除"; del.style.color = "var(--ng)"; return; }
-      try { await S.db.collection("records").doc(del.dataset.hdel).delete(); toast("記録を削除しました"); } catch (err) { fail(err); }
-    }
-  });
-  $("dHist").addEventListener("change", async (e) => {
-    const n = e.target.closest("[data-note]"); if (!n) return;
-    try { await S.db.collection("records").doc(n.dataset.note).update({ note: n.value.trim() }); toast("メモを保存しました"); } catch (err) { fail(err); }
-  });
-  $("dEdit").addEventListener("click", () => {
-    const c = S.courses.find((x) => x.id === detailId);
-    $("detailDlg").close();
-    if (c) openCourse(c);
-  });
-  $("detailDlg").addEventListener("close", () => { detailId = null; });
-
-  /* ---------- bulk past entry ---------- */
-  const CYCLE = ["present", "late", "absent", "cancel"];
-  let bulk = null; // { ids: [], marks: { cid: { date: status } } }
-  function pastDates(c, start, until) {
-    const wds = new Set((c.slots || []).map((s) => s.d));
-    if (!wds.size || !start || !until || start > until) return [];
-    const out = [];
-    let d = start;
-    for (let i = 0; i < 400 && d <= until && out.length < 60; i++) {
-      if (wds.has(parseDate(d).getDay())) out.push(d);
-      d = addDays(d, 1);
-    }
-    return out;
-  }
-  function openBulk(ids) {
-    bulk = { ids, marks: {} };
-    ids.forEach((id) => (bulk.marks[id] = {}));
-    $("bStart").value = S.settings.termStart || "";
-    $("bUntil").value = todayStr();
-    renderBulk();
-    $("bulkDlg").showModal();
-  }
-  function markOf(cid, date) {
-    const m = bulk.marks[cid][date];
-    if (m) return m;
-    const r = recFor(cid, date);
-    return r ? r.status : "present";
-  }
-  function renderBulk() {
-    if (!bulk) return;
-    const start = $("bStart").value, until = $("bUntil").value;
-    const list = bulk.ids.map((id) => S.courses.find((c) => c.id === id)).filter(Boolean);
-    if (!list.length) { $("bList").innerHTML = `<p class="hint">授業が登録されていません。先に時間割で登録してください。</p>`; return; }
-    if (!start) { $("bList").innerHTML = `<p class="hint">学期の開始日を入れてください。</p>`; return; }
-    $("bList").innerHTML = list.map((c) => {
-      const ds = pastDates(c, start, until);
-      const body = ds.length
-        ? `<div class="sess">${ds.map((d, i) => {
-            const k = markOf(c.id, d), dt = parseDate(d);
-            return `<button type="button" class="${k}" data-bc="${c.id}" data-bd="${d}" aria-label="第${i + 1}回 ${dt.getMonth() + 1}月${dt.getDate()}日 ${ST[k].label}">
-              <span class="o">${ST[k].k}</span><small class="n">${dt.getMonth() + 1}/${dt.getDate()}</small><small>第${i + 1}回</small></button>`;
-          }).join("")}</div>`
-        : `<p class="hint">曜日が未設定なので日付を計算できません。授業の編集で曜日・時限を選んでください。</p>`;
-      return `<div class="bc" style="${colorVars(c.color)}"><div class="bh"><b><span class="dot"></span>${esc(c.name)}</b><span class="slots">${slotText(c)}</span></div>${body}</div>`;
-    }).join("");
-  }
-  $("bStart").addEventListener("change", () => {
-    renderBulk();
-    if ($("bStart").value && $("bStart").value !== S.settings.termStart) saveSettings({ termStart: $("bStart").value });
-  });
-  $("bUntil").addEventListener("change", renderBulk);
-  $("bList").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-bc]"); if (!b) return;
-    const cid = b.dataset.bc, d = b.dataset.bd;
-    const cur = markOf(cid, d);
-    bulk.marks[cid][d] = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
-    renderBulk();
-  });
-  $("bAllPresent").addEventListener("click", () => {
-    const start = $("bStart").value, until = $("bUntil").value;
-    bulk.ids.forEach((id) => {
-      const c = S.courses.find((x) => x.id === id); if (!c) return;
-      pastDates(c, start, until).forEach((d) => (bulk.marks[id][d] = "present"));
-    });
-    renderBulk();
-  });
-  $("bSave").addEventListener("click", async () => {
-    if (!S.db) return toast("保存先に接続できていません。");
-    const start = $("bStart").value, until = $("bUntil").value;
-    if (!start) return toast("学期の開始日を入れてください");
-    const jobs = [];
-    bulk.ids.forEach((id) => {
-      const c = S.courses.find((x) => x.id === id); if (!c) return;
-      pastDates(c, start, until).forEach((d) => {
-        const st = markOf(id, d), r = recFor(id, d);
-        if (!r || r.status !== st) jobs.push({ id, d, st, r });
-      });
-    });
-    if (!jobs.length) { $("bulkDlg").close(); return toast("変更はありませんでした"); }
-    const btn = $("bSave"); btn.disabled = true;
-    try {
-      for (let i = 0; i < jobs.length; i++) {
-        btn.textContent = `保存中 ${i + 1}/${jobs.length}`;
-        const { id, d, st, r } = jobs[i];
-        await S.db.collection("records").doc(`${id}_${d}`).set({ courseId: id, date: d, status: st, at: r?.at || "", note: r?.note || "" });
-      }
-      $("bulkDlg").close();
-      toast(`${jobs.length}回分を保存しました`);
-    } catch (e) { fail(e); }
-    finally { btn.disabled = false; btn.textContent = "まとめて保存"; }
-  });
-  $("bulkDlg").addEventListener("close", () => { bulk = null; });
-  $("dBulk").addEventListener("click", () => { const id = detailId; $("detailDlg").close(); if (id) openBulk([id]); });
-
-  /* ---------- global events ---------- */
-  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
-  document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
-
-  function setTab(t) {
-    S.tab = t;
-    document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
-    ["today", "tt", "stats", "set"].forEach((k) => ($("p-" + k).hidden = k !== t));
-    try { localStorage.setItem("att-tab", t); } catch (_) {}
-  }
-  document.querySelector("nav.tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
-
-  document.addEventListener("click", (e) => {
-    const g = e.target.closest("[data-goto]"); if (g) return setTab(g.dataset.goto);
-    const bk = e.target.closest("[data-bulk]"); if (bk) return openBulk(S.courses.map((c) => c.id));
-    const r = e.target.closest("[data-rec]"); if (r) return setRecord(r.dataset.rec, S.date, r.dataset.st);
-    const d = e.target.closest("[data-detail]"); if (d) return openDetail(d.dataset.detail);
-    const n = e.target.closest("[data-new]"); if (n) return openCourse(null, n.dataset.new);
-  });
-  $("addCourse").addEventListener("click", () => openCourse(null));
-  $("prevDay").addEventListener("click", () => { S.date = addDays(S.date, -1); renderToday(); });
-  $("nextDay").addEventListener("click", () => { S.date = addDays(S.date, 1); renderToday(); });
-  $("goToday").addEventListener("click", () => { S.date = todayStr(); renderToday(); });
-  $("datePick").addEventListener("change", () => { if ($("datePick").value) { S.date = $("datePick").value; renderToday(); } });
-  $("extraAdd").addEventListener("click", () => {
-    const id = $("extraSel").value; if (!id) return toast("授業を選んでください");
-    if (S.extraTodayDate !== S.date) { S.extraToday = []; S.extraTodayDate = S.date; }
-    S.extraToday.push(id); renderToday();
-  });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", renderAll);
-  new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  function renderAll() {
-    renderToday(); renderTT(); renderStats(); renderSettings();
-    if (detailId && $("detailDlg").open) renderDetail();
-    if (bulk && $("bulkDlg").open) renderBulk();
-  }
-
-  /* ---------- boot ---------- */
-  try { const t = localStorage.getItem("att-tab"); if (t && $("p-" + t)) setTab(t); } catch (_) {}
-  renderAll();
-
-  // Keep "today" correct if the page stays open past midnight.
-  let lastToday = todayStr();
-  setInterval(() => { const t = todayStr(); if (t !== lastToday) { if (S.date === lastToday) S.date = t; lastToday = t; renderToday(); renderTT(); } }, 60000);
-
-  /* ---------- 保存先：Google スプレッドシート（Code.gs） ---------- */
-  // 画面の操作はすぐ反映し、変更は 0.3 秒ごとにまとめてスプレッドシートへ送る。
-  function api(fn, ...args) {
-    return new Promise((resolve, reject) => {
-      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
-    });
-  }
-  function setSync(text, warn) {
-    $("sync").textContent = text;
-    $("sync").classList.toggle("warn", !!warn);
-  }
-  const pending = [];
-  let flushT = null, inflight = Promise.resolve(), sending = 0;
-  function enqueue(op) {
-    pending.push(op);
-    setSync("保存中…");
-    clearTimeout(flushT);
-    flushT = setTimeout(flush, 300);
-  }
-  function flush() {
-    const ops = pending.splice(0);
-    if (!ops.length) return;
-    sending++;
-    inflight = inflight
-      .then(() => api("applyOps", ops))
-      .then(() => { sending--; if (!pending.length && !sending) setSync("保存済み"); })
-      .catch((e) => {
-        sending--;
-        console.error(e);
-        setSync("保存できませんでした", true);
-        toast("保存できませんでした。通信状態を確認してください。表示を保存されている内容に戻します。");
-        load();
-      });
-  }
-  window.addEventListener("beforeunload", (e) => { if (pending.length || sending) { flush(); e.preventDefault(); e.returnValue = ""; } });
-
-  function newId() {
-    const a = "abcdefghijklmnopqrstuvwxyz0123456789";
-    let s = "";
-    for (let i = 0; i < 20; i++) s += a[Math.floor(Math.random() * a.length)];
-    return s;
-  }
-  function listOf(name) { return name === "courses" ? S.courses : S.records; }
-  function applyLocal(name, id, op, data) {
-    const list = listOf(name);
-    const i = list.findIndex((x) => x.id === id);
-    if (op === "delete") {
-      if (i >= 0) list.splice(i, 1);
-      enqueue({ t: name, op: "delete", id });
-    } else {
-      const obj = op === "update" && i >= 0 ? { ...list[i], ...data, id } : { ...data, id };
-      if (i >= 0) list[i] = obj; else list.push(obj);
-      enqueue({ t: name, op: "put", obj });
-    }
-    renderAll();
-    return Promise.resolve();
-  }
-  // これまでのコードがそのまま使えるように、同じ形の窓口を用意する。
-  const store = {
-    collection: (name) => ({
-      doc: (id) => ({
-        set: (data) => applyLocal(name, id, "set", data),
-        update: (data) => applyLocal(name, id, "update", data),
-        delete: () => applyLocal(name, id, "delete"),
-      }),
-      add: (data) => { const id = newId(); return applyLocal(name, id, "set", data).then(() => ({ id })); },
-    }),
-    doc: (path) => ({
-      set: (data) => { if (path === "settings/main") enqueue({ t: "settings", op: "put", obj: data }); return Promise.resolve(); },
-    }),
-  };
-
-  function load() {
-    return api("getAll").then((d) => {
-      S.courses = (d.courses || []).sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
-      S.records = d.records || [];
-      S.settings = { ...DEFAULTS, ...(d.settings || {}) };
-      S.loaded.c = S.loaded.r = true;
-      if (d.sheetUrl) { $("sheetLink").href = d.sheetUrl; $("sheetLink").hidden = false; }
-      if (!pending.length && !sending) setSync("保存済み");
-      renderAll();
-    }).catch((e) => {
-      console.error(e);
-      setSync("データを読み込めませんでした", true);
-      S.loaded.c = true; renderAll();
-    });
-  }
-
-  /* ---------- バックアップから読み込む ---------- */
-  let importData = null;
-  $("importFile").addEventListener("change", () => {
-    importData = null;
-    $("importBtn").disabled = true;
-    const f = $("importFile").files[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const d = JSON.parse(reader.result);
-        if (!Array.isArray(d.courses) || !Array.isArray(d.records)) throw new Error("形式");
-        importData = d;
-        $("importBtn").disabled = false;
-        $("importBtn").textContent = `授業${d.courses.length}件・記録${d.records.length}件を読み込む`;
-      } catch (e) { toast("このファイルは読み込めません。書き出した JSON ファイルを選んでください。"); }
-    };
-    reader.readAsText(f);
-  });
-  $("importBtn").addEventListener("click", () => {
-    const b = $("importBtn");
-    if (!importData) return;
-    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "今のデータを置き換えて読み込む"; return; }
-    b.disabled = true; b.textContent = "読み込み中…";
-    api("importAll", importData)
-      .then((r) => { toast(`授業${r.courses}件・記録${r.records}件を読み込みました`); return load(); })
-      .catch((e) => { console.error(e); toast("読み込めませんでした。ファイルを確かめてください。"); })
-      .finally(() => { b.classList.remove("armed"); b.textContent = "読み込む"; importData = null; $("importFile").value = ""; });
-  });
-
-  if (window.google && google.script && google.script.run) {
-    S.db = store;
-    load();
+function setRec(cid, d, status, toggle = true) {
+  const r = rec(cid, d);
+  if (r && r.status === status && toggle) {
+    S.records.splice(S.records.indexOf(r), 1);
+  } else if (r) {
+    r.status = status;
   } else {
-    setSync("Google Apps Script で開いてください", true);
-    S.loaded.c = true; renderAll();
+    S.records.push({ id: `${cid}_${d}`, courseId: cid, date: d, status, at: d === ymd() ? new Date().toISOString() : "", note: "" });
   }
-})();
+}
+
+/* ---------- 画面 ---------- */
+function stampButtons(cls, cid, d, cur, act) {
+  return KEYS.map((k) => `<button class="${cls} ${k} ${cur === k ? "on" : ""}" data-act="${act}" data-c="${cid}" data-d="${d}" data-s="${k}" aria-label="${ST[k][1]}">${ST[k][0]}</button>`).join("");
+}
+function statCard(c) {
+  const s = stats(c), w = (v) => `width:${(v / s.total) * 100}%`;
+  const chip = s.left < 0 ? ["absent", `欠席超過 ${-s.left}回`] : [s.left <= 1 ? "late" : "present", `あと${s.left}回まで休める`];
+  return `<div class="meter"><i class="present" style="${w(s.n.present)}"></i><i class="late" style="${w(s.n.late)}"></i><i class="absent" style="${w(s.n.absent)}"></i></div>
+    <div class="counts"><div><b>${s.n.present}</b>出席</div><div><b>${s.n.late}</b>遅刻</div><div><b>${s.n.absent}</b>欠席</div><div><b>${Math.max(0, s.total - s.held)}</b>残り</div></div>
+    <div class="foot"><span class="num">${s.held} / ${s.total} 回${s.n.cancel ? `（休講${s.n.cancel}）` : ""}</span><span class="chip ${chip[0]}">${chip[1]}</span></div>
+    ${s.lateAbs ? `<div class="hint">遅刻${s.n.late}回 → 欠席${s.lateAbs}回として計算</div>` : ""}`;
+}
+
+function renderToday() {
+  const wd = parse(date).getDay(), wk = weekNo(date);
+  $("dayName").innerHTML = `<span class="num">${md(date)}</span><span class="wd">${WD[wd]}</span> <span class="hint">${date === ymd() ? "今日 " : ""}${wk ? `第${wk}週` : ""}</span>`;
+  $("datePick").value = date;
+  const rows = [];
+  S.courses.forEach((c) => c.slots.forEach((s) => s.d === wd && rows.push({ c, p: s.p })));
+  const shown = new Set(rows.map((r) => r.c.id));
+  const extras = S.records.filter((r) => r.date === date).map((r) => r.courseId).concat(extra.date === date ? extra.ids : []);
+  extras.forEach((id) => { if (!shown.has(id) && course(id)) { rows.push({ c: course(id), p: 0 }); shown.add(id); } });
+  rows.sort((a, b) => (a.p || 99) - (b.p || 99));
+
+  $("todayList").innerHTML = !S.courses.length
+    ? `<div class="empty">${loaded ? `<b>まだ授業が登録されていません</b>時間割に授業を登録すると、曜日ごとにここへ並びます。<button class="btn primary" data-act="tab" data-v="tt">時間割で登録する</button>` : "読み込んでいます…"}</div>`
+    : !rows.length
+    ? `<div class="empty"><b>${WD[wd]}曜日の授業はありません</b>時間割外で出た授業は下から記録できます。</div>`
+    : rows.map(({ c, p }) => {
+        const r = rec(c.id, date), s = stats(c), k = sessions(c, S.settings.termStart, date).length;
+        const at = r && r.at && ymd(new Date(r.at)) === date ? ` · ${new Date(r.at).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })} 記録` : "";
+        return `<div class="row" style="${color(c)}">
+          <div class="per">${p ? `<b>${p}</b>限` : "<b>—</b>時間割外"}</div>
+          <div><div class="name"><span class="dot"></span>${esc(c.name)}</div>
+            <div class="meta">${k ? `第${k}回 · ` : ""}${c.room ? esc(c.room) + " · " : ""}記録 <span class="num">${s.held}/${s.total}</span>${at}</div></div>
+          <div class="stamps">${stampButtons("stamp", c.id, date, r && r.status, "stamp")}</div></div>`;
+      }).join("");
+
+  const others = S.courses.filter((c) => !shown.has(c.id));
+  $("extraBar").hidden = !others.length;
+  $("extraSel").innerHTML = `<option value="">時間割外の授業を選ぶ…</option>` + others.map((c) => `<option value="${c.id}">${esc(c.name)}（${slotText(c)}）</option>`).join("");
+}
+
+function renderTT() {
+  const now = new Date().getDay();
+  let h = `<tr><th class="p"></th>${days().map((d) => `<th class="${d === now ? "today" : ""}">${WD[d]}</th>`).join("")}</tr>`;
+  for (let p = 1; p <= periods(); p++) {
+    h += `<tr><th class="p">${p}</th>` + days().map((d) => {
+      const c = S.courses.find((x) => x.slots.some((s) => s.d === d && s.p === p));
+      return c
+        ? `<td><button class="cell filled" style="${color(c)}" data-act="detail" data-c="${c.id}">${esc(c.name)}<small>${stats(c).n.present + stats(c).n.late}/${c.total}</small></button></td>`
+        : `<td><button class="cell" data-act="new" data-v="${d}-${p}" aria-label="${WD[d]}曜${p}限に登録">＋</button></td>`;
+    }).join("") + "</tr>";
+  }
+  $("tt").innerHTML = h;
+}
+
+function renderStats() {
+  const st = S.settings;
+  $("rule").textContent = `出席率${st.reqRate}%以上が目安${+st.lateRule ? ` · 遅刻${st.lateRule}回で欠席1回` : ""}`;
+  $("cards").innerHTML = S.courses.length
+    ? S.courses.slice().sort((a, b) => stats(a).left - stats(b).left).map((c) =>
+        `<button class="card" style="${color(c)}" data-act="detail" data-c="${c.id}">
+          <div class="head"><span class="name"><span class="dot"></span>${esc(c.name)}</span><span class="slots">${slotText(c)}</span></div>${statCard(c)}</button>`).join("")
+    : `<div class="empty" style="grid-column:1/-1"><b>集計する授業がありません</b>時間割で授業を登録してください。</div>`;
+}
+
+function renderSettings() {
+  document.querySelectorAll("[data-set]").forEach((el) => {
+    if (el === document.activeElement) return;
+    el.type === "checkbox" ? (el.checked = !!S.settings[el.dataset.set]) : (el.value = S.settings[el.dataset.set] ?? "");
+  });
+  if ($("bulkTotal") !== document.activeElement) $("bulkTotal").value = S.settings.defaultTotal;
+  const ts = S.settings.termStart, wk = weekNo(ymd());
+  $("term").textContent = ts ? `${ts.replace(/-/g, "/")} 開始 · ${wk ? `今は第${wk}週` : "まだ始まっていません"}` : "授業ごとの出席・遅刻・欠席を記録";
+}
+
+function renderCourseDlg() {
+  let h = `<tr><th></th>${days().map((d) => `<th>${WD[d]}</th>`).join("")}</tr>`;
+  for (let p = 1; p <= periods(); p++) {
+    h += `<tr><th>${p}</th>` + days().map((d) => {
+      const k = `${d}-${p}`, other = S.courses.find((x) => x.id !== edit.id && x.slots.some((s) => s.d === d && s.p === p));
+      return `<td><button type="button" class="${edit.slots.has(k) ? "on" : ""}" data-act="slot" data-v="${k}" ${other ? `disabled title="${esc(other.name)}"` : ""}>${other ? "済" : ""}</button></td>`;
+    }).join("") + "</tr>";
+  }
+  $("slotPick").innerHTML = h;
+  $("colorPick").innerHTML = COLORS.map((c, i) => `<button type="button" class="${edit.color === i ? "on" : ""}" style="--c:${c}" data-act="color" data-v="${i}" aria-label="色${i + 1}"></button>`).join("");
+}
+
+function renderDetail() {
+  const c = course(detailId);
+  if (!c) return $("detailDlg").close();
+  const s = stats(c), d = $("dDate").value || ymd();
+  $("detailDlg").setAttribute("style", color(c));
+  $("dTitle").innerHTML = `<span class="dot"></span>${esc(c.name)}`;
+  $("dStats").innerHTML = `<p class="hint">${slotText(c)}${c.room ? " · " + esc(c.room) : ""}${c.teacher ? " · " + esc(c.teacher) : ""}</p>` + statCard(c);
+  $("dAdd").innerHTML = stampButtons("", c.id, d, rec(c.id, d)?.status, "addRec");
+  const list = s.recs.slice().sort((a, b) => b.date.localeCompare(a.date));
+  $("dCount").textContent = `${list.length}件`;
+  $("dHist").innerHTML = list.map((r) => `<div class="hrow">
+      <span class="num">${md(r.date)} <small>${WD[parse(r.date).getDay()]}</small></span>
+      <span class="mini">${stampButtons("", c.id, r.date, r.status, "hist")}</span>
+      <input type="text" data-note="${r.id}" value="${esc(r.note)}" placeholder="メモ（例：10分遅刻）">
+      <button class="icon" data-act="delRec" data-v="${r.id}" aria-label="削除">✕</button></div>`).join("") || `<p class="hint">まだ記録がありません。</p>`;
+}
+
+function renderBulk() {
+  const from = $("bStart").value, until = $("bUntil").value;
+  $("bList").innerHTML = !from ? `<p class="hint">学期の開始日を入れてください。</p>` : bulk.ids.map(course).filter(Boolean).map((c) => {
+    const ds = sessions(c, from, until);
+    return `<div class="bc" style="${color(c)}"><div class="head"><b><span class="dot"></span>${esc(c.name)}</b><span class="slots">${slotText(c)}</span></div>
+      ${ds.length ? `<div class="sess">${ds.map((d, i) => {
+        const k = bulk.marks[c.id + d] || rec(c.id, d)?.status || "present";
+        return `<button class="${k}" data-act="cycle" data-v="${c.id + d}" data-k="${k}"><span class="o">${ST[k][0]}</span>${md(d)}<br>第${i + 1}回</button>`;
+      }).join("")}</div>` : `<p class="hint">曜日が未設定です。授業の編集で曜日・時限を選んでください。</p>`}</div>`;
+  }).join("");
+}
+
+function render() {
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === tab));
+  ["today", "tt", "stats", "set"].forEach((k) => ($("p-" + k).hidden = k !== tab));
+  renderToday(); renderTT(); renderStats(); renderSettings();
+  if ($("detailDlg").open) renderDetail();
+  if ($("bulkDlg").open) renderBulk();
+}
+
+/* ---------- 操作 ---------- */
+function openCourse(c, slot) {
+  edit = { id: c?.id, slots: new Set((c?.slots || []).map((s) => `${s.d}-${s.p}`).concat(slot ? [slot] : [])), color: c ? c.color : S.courses.length % COLORS.length };
+  $("cTitle").textContent = c ? "授業を編集" : "授業を登録";
+  $("cName").value = c?.name || ""; $("cRoom").value = c?.room || ""; $("cTeacher").value = c?.teacher || "";
+  $("cTotal").value = c?.total || S.settings.defaultTotal;
+  $("cDelete").hidden = !c; $("cDelete").classList.remove("armed"); $("cDelete").textContent = "削除";
+  renderCourseDlg();
+  $("courseDlg").showModal();
+}
+function openBulk(ids) {
+  bulk = { ids, marks: {} };
+  $("bStart").value = S.settings.termStart; $("bUntil").value = ymd();
+  renderBulk();
+  $("bulkDlg").showModal();
+}
+
+const actions = {
+  tab: (b) => { tab = b.dataset.v; render(); },
+  day: (b) => { date = +b.dataset.v ? addDays(date, +b.dataset.v) : ymd(); renderToday(); },
+  stamp: (b) => { setRec(b.dataset.c, b.dataset.d, b.dataset.s); commit(); },
+  addRec: (b) => { setRec(b.dataset.c, b.dataset.d, b.dataset.s); commit(); },
+  hist: (b) => { setRec(b.dataset.c, b.dataset.d, b.dataset.s, false); commit(); },
+  delRec: (b) => { if (armed(b, "削除")) { S.records = S.records.filter((r) => r.id !== b.dataset.v); commit(); } },
+  extra: () => { const id = $("extraSel").value; if (!id) return; if (extra.date !== date) extra = { date, ids: [] }; extra.ids.push(id); renderToday(); },
+  new: (b) => openCourse(null, b.dataset.v),
+  detail: (b) => { detailId = b.dataset.c; $("dDate").value = ymd(); renderDetail(); $("detailDlg").showModal(); },
+  edit: () => { $("detailDlg").close(); openCourse(course(detailId)); },
+  slot: (b) => { edit.slots.has(b.dataset.v) ? edit.slots.delete(b.dataset.v) : edit.slots.add(b.dataset.v); renderCourseDlg(); },
+  color: (b) => { edit.color = +b.dataset.v; renderCourseDlg(); },
+  delCourse: (b) => {
+    if (!armed(b, "記録ごと削除する")) return;
+    S.courses = S.courses.filter((c) => c.id !== edit.id);
+    S.records = S.records.filter((r) => r.courseId !== edit.id);
+    $("courseDlg").close(); commit(); toast("授業を削除しました");
+  },
+  bulk: () => openBulk(S.courses.map((c) => c.id)),
+  bulk1: () => { $("detailDlg").close(); openBulk([detailId]); },
+  cycle: (b) => { bulk.marks[b.dataset.v] = KEYS[(KEYS.indexOf(b.dataset.k) + 1) % 4]; renderBulk(); },
+  bulkSave: () => {
+    const from = $("bStart").value, until = $("bUntil").value;
+    if (!from) return toast("学期の開始日を入れてください");
+    let n = 0;
+    bulk.ids.map(course).filter(Boolean).forEach((c) => sessions(c, from, until).forEach((d) => {
+      const k = bulk.marks[c.id + d] || rec(c.id, d)?.status || "present";
+      if (rec(c.id, d)?.status !== k) { setRec(c.id, d, k, false); n++; }
+    }));
+    S.settings.termStart = from;
+    $("bulkDlg").close(); commit(); toast(`${n}回分を保存しました`);
+  },
+  bulkTotal: () => {
+    const v = Math.min(60, Math.max(1, +$("bulkTotal").value || 15));
+    S.settings.defaultTotal = v; S.courses.forEach((c) => (c.total = v));
+    commit(); toast(`全授業の回数を${v}回にしました`);
+  },
+  close: (b) => b.closest("dialog").close(),
+};
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (b) actions[b.dataset.act](b);
+  else if (e.target.tagName === "DIALOG") e.target.close();
+});
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.set) {
+    const k = el.dataset.set;
+    S.settings[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? Math.min(+el.max, Math.max(+el.min, +el.value || 0)) : el.value;
+    commit();
+  } else if (el.dataset.note) {
+    const r = S.records.find((x) => x.id === el.dataset.note);
+    if (r) { r.note = el.value.trim(); commit(); }
+  } else if (el.id === "datePick" && el.value) { date = el.value; renderToday(); }
+  else if (el.id === "dDate") renderDetail();
+  else if (el.id === "bStart" || el.id === "bUntil") renderBulk();
+});
+$("courseDlg").querySelector("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const c = (edit.id && course(edit.id)) || { id: newId() };
+  Object.assign(c, {
+    name: $("cName").value.trim(), room: $("cRoom").value.trim(), teacher: $("cTeacher").value.trim(),
+    total: Math.min(60, Math.max(1, +$("cTotal").value || S.settings.defaultTotal)), color: edit.color,
+    slots: [...edit.slots].map((k) => { const [d, p] = k.split("-").map(Number); return { d, p }; }),
+  });
+  if (!edit.id) S.courses.push(c);
+  $("courseDlg").close(); commit(); toast(`「${c.name}」を保存しました`);
+});
+window.addEventListener("beforeunload", (e) => { if (saving || dirty) e.preventDefault(); });
+
+/* ---------- 起動 ---------- */
+render();
+google.script.run
+  .withSuccessHandler((d) => {
+    S = { courses: d.courses, records: d.records, settings: { ...DEF, ...d.settings } };
+    loaded = true;
+    $("sheetLink").href = d.url; $("sheetLink").hidden = false;
+    setSync("保存済み");
+    render();
+  })
+  .withFailureHandler(() => setSync("データを読み込めませんでした", true))
+  .load();
 </script>
+</body>
+</html>
